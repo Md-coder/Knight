@@ -1,6 +1,6 @@
 # ADR-010: Explicitly disclose uncertainty
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -9,6 +9,8 @@ Knight works from partial evidence. It cannot guarantee full knowledge of a dist
 ## Decision
 
 Knight must not claim more knowledge than it has. When evidence does not support a conclusion, Knight says so explicitly.
+
+Every Inconclusive verdict carries a reason (added by David, 2026-12-16). Examples: no evidence received; evidence contradicts itself; Knight cannot see the relevant service; telemetry may still be arriving. Each reason points to a different next step. The exact list of reasons is not fixed yet.
 
 ## Consequences
 
