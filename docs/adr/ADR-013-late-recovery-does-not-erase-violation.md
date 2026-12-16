@@ -1,6 +1,6 @@
 # ADR-013: Late recovery does not erase an established historical violation
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -19,6 +19,7 @@ New evidence may still change Knight's understanding of whether a violation was 
 ## Consequences
 
 - Verdicts need a history, not just a current value.
+- When a verdict is corrected, the old verdict stays in the history; it is not overwritten (David, 2026-12-16).
 - Recovery does not by itself establish the original cause of a failure.
 
 ## Open questions
