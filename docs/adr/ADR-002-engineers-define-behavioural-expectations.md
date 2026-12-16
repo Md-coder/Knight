@@ -36,7 +36,7 @@ Knight checks both at every step of the operation where they apply. If anything 
 ## Consequences
 
 - Verdicts are only as good as the contracts engineers write. Knight evaluates the contract, not the engineer's intent behind it.
-- Outcomes and promises are both contracts, so they share the one contract mechanism (ADR-011). How the outcome/promise split relates to ADR-011's end-to-end/intermediate split is still to be confirmed.
+- Outcomes and promises are both contracts, so they share the one contract mechanism (ADR-011). The outcome/promise split is separate from ADR-011's end-to-end/intermediate split; every contract carries both labels (see ADR-011).
 - "If anything breaks, investigate" sets the policy for when investigation is wanted. ADR-014 still governs when it becomes eligible.
 - Knight needs a way to represent contracts. That is not decided (see Open questions).
 
