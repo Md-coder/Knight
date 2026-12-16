@@ -1,6 +1,6 @@
 # ADR-014: Investigation becomes eligible when operation termination is observed OR the observation window expires
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -25,6 +25,6 @@ The operator is OR, not AND. An operation that silently fails or never terminate
 ## Open questions
 
 - What establishes trustworthy operation termination.
-- What determines the observation-window duration.
-- The policy for automatically starting investigations.
-- Reopening investigations, grouping related violations, bounding investigation cost, and how manual and AI investigations interact.
+- What determines the observation-window duration. It must be at least the contract deadline plus the maximum telemetry lag; the testbed value is to be set in a later session (David, 2026-12-16).
+- The policy for automatically starting investigations. Partly settled in ADR-003: investigate only when something is off, and do not reopen when later evidence arrives (for now).
+- Grouping related violations, bounding investigation cost, and how manual and AI investigations interact.
