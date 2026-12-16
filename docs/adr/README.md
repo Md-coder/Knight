@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-ADR-001 to ADR-020 come from the decision register approved on 2026-12-12. Their write-ups are drafts until David reviews each one.
+ADR-001 to ADR-020 come from the decision register approved on 2026-12-12. Each write-up was reviewed and approved by David on 2026-12-16.
 
 | ADR | Title | Status |
 | --- | --- | --- |

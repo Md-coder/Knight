@@ -1,6 +1,6 @@
 # ADR-020: A confidently incorrect AI investigation fails acceptance testing
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -14,6 +14,8 @@ A confidently incorrect investigation is a failed test. Acceptable outcomes are:
 2. Explicit uncertainty when the evidence does not justify a confident conclusion.
 
 Uncertainty must not become an excuse for avoiding a conclusion when sufficient evidence exists.
+
+For December, the answer key is the failure-injection script's own record of what it broke (for example, "delayed the debit consumer by 40 seconds"). This keeps ground truth outside Knight's evidence path (David, 2026-12-16).
 
 ## Consequences
 
