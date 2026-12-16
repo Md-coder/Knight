@@ -10,6 +10,8 @@ Requiring every monitored application to integrate a Knight-specific SDK would r
 
 Knight does not require a proprietary SDK to integrate. It uses existing telemetry wherever that gives enough evidence.
 
+Testbed rule (added by David, 2026-12-16): the testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts. Contracts are then written against that logging, not the other way round. This guards against testbed telemetry being tailored to Knight.
+
 ## Alternatives considered
 
 - A mandatory Knight SDK: rejected as a prerequisite. Building one is out of MVP scope.
