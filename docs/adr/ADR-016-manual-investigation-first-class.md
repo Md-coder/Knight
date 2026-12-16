@@ -1,6 +1,6 @@
 # ADR-016: Manual investigation is a first-class capability
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -19,4 +19,4 @@ Manual investigation is a first-class capability, not a fallback added after AI.
 
 ## Open questions
 
-- The user interface is not decided.
+- The user interface beyond December. For December the manual view is a command-line text report, with no UI (David, 2026-12-16).
