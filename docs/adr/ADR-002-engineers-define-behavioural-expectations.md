@@ -18,6 +18,17 @@ Example expectations:
 - A business operation must pass through a required intermediate checkpoint.
 - A transaction must not produce duplicate business effects.
 
+### Outcomes and promises (added 2026-12-16)
+
+Engineers write two kinds of expectation:
+
+- **Business outcomes:** the result the business needs. For example, the money moved from sender to receiver.
+- **Promises:** commitments about how the operation gets there. For example, the coordinator records completion within 30 seconds.
+
+A broken business outcome usually means a promise was broken. A broken promise does not necessarily mean the business outcome was broken (ADR-021 is such a case: the credit landed on time, but the coordinator recorded completion late).
+
+Knight checks both at every step of the operation where they apply. If anything breaks along the way, an investigation is carried out.
+
 ## Alternatives considered
 
 - Automatic contract discovery or unsupervised anomaly discovery as the primary product: out of MVP scope.
@@ -25,6 +36,8 @@ Example expectations:
 ## Consequences
 
 - Verdicts are only as good as the contracts engineers write. Knight evaluates the contract, not the engineer's intent behind it.
+- Outcomes and promises are both contracts, so they share the one contract mechanism (ADR-011). How the outcome/promise split relates to ADR-011's end-to-end/intermediate split is still to be confirmed.
+- "If anything breaks, investigate" sets the policy for when investigation is wanted. ADR-014 still governs when it becomes eligible.
 - Knight needs a way to represent contracts. That is not decided (see Open questions).
 
 ## Open questions
