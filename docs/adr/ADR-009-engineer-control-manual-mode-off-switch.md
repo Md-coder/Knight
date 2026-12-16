@@ -1,6 +1,6 @@
 # ADR-009: Engineers retain control through manual mode and an off switch
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -20,6 +20,8 @@ Knight provides:
 
 - Knight's automated parts, AI investigation in particular, must be optional and stoppable without losing the rest of Knight (see ADR-018).
 
-## Open questions
+## Off switch scope (decided by David, 2026-12-16)
 
-- What the off switch turns off exactly (all of Knight, AI only, or per contract) is not specified in the register.
+- **Off for all of Knight:** the safety stop.
+- **Off for AI only:** deterministic verification and manual investigation keep running. This is also how ADR-018 is demonstrated.
+- **Off per contract:** deferred to later.
