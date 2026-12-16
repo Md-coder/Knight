@@ -1,6 +1,6 @@
 # ADR-019: AI investigations must distinguish verified facts from hypotheses
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -24,6 +24,8 @@ Example:
 - Alternative explanation: the worker was unavailable, or telemetry timestamps were unreliable.
 
 The AI must not present queue backlog as an established cause without sufficient evidence.
+
+For December (David, 2026-12-16): every AI statement is tagged with its label. Where it is easy, a claim also points to the log lines behind it (a reference, not a copy). Pointing is preferred, not required.
 
 ## Consequences
 
