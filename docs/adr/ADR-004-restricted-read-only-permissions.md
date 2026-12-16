@@ -1,6 +1,6 @@
 # ADR-004: Knight initially operates with restricted, read-only permissions
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -25,3 +25,4 @@ Knight accesses only explicitly authorized information and does not assume all o
 - Every fix stays in an engineer's hands.
 - Knight's conclusions must state its visibility limits, because it may not see everything relevant.
 - Unrestricted database or production access is out of MVP scope.
+- Read-only protects the monitored system, not the data Knight reads. Data exposure (for example, secrets or personal data in logs reaching an external AI model) is handled in ADR-007.
