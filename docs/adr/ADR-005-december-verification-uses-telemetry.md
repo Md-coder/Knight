@@ -25,3 +25,4 @@ For the December MVP, Knight uses telemetry-based evidence only. Possible source
 ## Open questions
 
 - The initial ingestion mechanism is not decided.
+- Raised by David (2026-12-16), open for improvement: telemetry alone may not be enough evidence to establish whether something is right or wrong. After the first or second testbed, explore what other evidence sources Knight should use, based on what was learned.
