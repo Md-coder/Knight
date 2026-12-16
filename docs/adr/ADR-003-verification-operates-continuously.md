@@ -10,6 +10,8 @@ Knight's question is whether the running system is behaving according to its con
 
 Knight continuously evaluates monitored behaviour against its contracts.
 
+Clarified by David (2026-12-16): Knight keeps checking while the operation runs. An investigation happens only when something is off. For now, if later checks bring more evidence after an investigation, Knight does not start another investigation.
+
 Continuous verification does not mean continuous AI investigation. Verification and investigation are separate activities: Knight may keep evaluating contracts while deferring investigation until a trigger occurs (see ADR-014 and ADR-015).
 
 ## Consequences
