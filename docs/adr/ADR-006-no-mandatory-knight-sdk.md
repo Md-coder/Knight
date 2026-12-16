@@ -1,6 +1,6 @@
 # ADR-006: Do not require a proprietary Knight SDK as an integration prerequisite
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
