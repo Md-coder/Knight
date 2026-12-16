@@ -1,6 +1,6 @@
 # ADR-007: Preserve local-first execution and security boundaries
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -14,6 +14,8 @@ If an external AI model provider is used, information leaves the authorized envi
 
 ## Consequences
 
+- December uses synthetic testbed data only, so sending it to an external AI model is acceptable. Real data needs redaction and permission first (added by David, 2026-12-16).
+- This ADR is where data exposure is handled (see ADR-004).
 - Possible future requirements (not implemented): data minimization, sensitive-data redaction, secret filtering, explicit access policies, tool-level authorization, auditable data transmission, tenant isolation and local model support.
 
 ## Open questions
