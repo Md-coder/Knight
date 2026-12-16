@@ -1,4 +1,4 @@
-# ADR-001: Prioritize business correctness over infrastructure health
+# ADR-001: Prioritize business outcome correctness over infrastructure health
 
 **Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
 

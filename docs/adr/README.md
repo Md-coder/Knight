@@ -4,7 +4,7 @@ ADR-001 to ADR-020 come from the decision register approved on 2026-12-12. Their
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| [ADR-001](ADR-001-business-correctness-over-infrastructure-health.md) | Prioritize business correctness over infrastructure health | Approved |
+| [ADR-001](ADR-001-business-outcome-correctness-over-infrastructure-health.md) | Prioritize business outcome correctness over infrastructure health | Approved |
 | [ADR-002](ADR-002-engineers-define-behavioural-expectations.md) | Engineers explicitly define behavioural expectations | Approved |
 | [ADR-003](ADR-003-verification-operates-continuously.md) | Verification operates continuously | Approved |
 | [ADR-004](ADR-004-restricted-read-only-permissions.md) | Knight initially operates with restricted, read-only permissions | Approved |
