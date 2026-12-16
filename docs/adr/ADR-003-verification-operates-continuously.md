@@ -1,6 +1,6 @@
 # ADR-003: Verification operates continuously
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -20,5 +20,5 @@ Continuous verification does not mean continuous AI investigation. Verification 
 
 ## Open questions
 
-- Verification scheduling and the verdict state machine, including verdict finality.
+- Verification scheduling (re-check on each new piece of evidence and at deadlines, or on a fixed timer) and the verdict state machine, including verdict finality.
 - Clock synchronization, timestamp reliability and telemetry delay. ADR-021 settles this for the first contract by using the coordinator's clock only; the general case is still open.
