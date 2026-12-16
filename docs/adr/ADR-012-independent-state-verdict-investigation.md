@@ -1,6 +1,6 @@
 # ADR-012: Keep business operation state, contract verdict/history and investigation lifecycle independent
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -18,6 +18,7 @@ Knight keeps three concerns independent:
 
 - An operation can be Completed while its contract is Violated.
 - An investigation can remain unresolved after the operation completes.
+- A per-operation summary (for example, "worst verdict wins") is only a view on screen, not a fourth thing Knight tracks (agreed by David, 2026-12-16).
 - The example state lists above are illustrations, not approved state machines. Different business operations may have different lifecycles.
 
 ## Open questions

@@ -23,4 +23,4 @@ New evidence may still change Knight's understanding of whether a violation was 
 
 ## Open questions
 
-- How late evidence is handled and when verdicts or investigations can be reopened.
+- How late evidence is handled and when verdicts can be revised. For now, investigations are not reopened when later evidence arrives (ADR-003).
