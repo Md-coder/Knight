@@ -1,6 +1,6 @@
 # ADR-005: December verification uses telemetry-based evidence
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -19,6 +19,7 @@ For the December MVP, Knight uses telemetry-based evidence only. Possible source
 
 - Evidence must not be confused with authoritative truth. Knight's verdicts are bounded by what the telemetry claims.
 - Evidence trust assumptions must be made explicit. Earlier exercises assumed trustworthy timestamps and commit claims; those were simplifications, not guarantees.
+- Agreed by David (2026-12-16): Knight does not read the coordinator's completion record directly, only telemetry saying it was written. So for December, ADR-021's "coordinator's record" means the coordinator's *reported* record. If the record is written but the telemetry is lost, the verdict is Inconclusive (ADR-017), not Violated.
 - Restricted, read-only access to authoritative data (database records, ledgers, payment-provider records, hardware state) is a possible future extension. The architecture should not needlessly block it.
 
 ## Open questions
