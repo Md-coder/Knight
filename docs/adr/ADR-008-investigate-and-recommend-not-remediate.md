@@ -1,6 +1,6 @@
 # ADR-008: Investigate and recommend rather than autonomously remediate
 
-**Status:** Approved (decision register, 2026-12-12). This write-up is a draft awaiting David's review.
+**Status:** Approved (decision register, 2026-12-12). Write-up approved by David (2026-12-16).
 
 ## Context
 
@@ -9,6 +9,8 @@ Once Knight finds a deviation, it could try to fix it itself. Autonomous remedia
 ## Decision
 
 Knight investigates and recommends. It does not autonomously remediate. It may propose next investigative steps and potential solutions to authorized engineers, who decide and act.
+
+Every recommended action states its risks and the assumptions it depends on (added by David, 2026-12-16). For example: "retry the transfer" is safe only if the first debit did not happen, so the recommendation says what to check first.
 
 ## Alternatives considered
 
