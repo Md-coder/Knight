@@ -12,6 +12,8 @@ Knight does not treat the absence of evidence as proof of business failure. If t
 
 The passage of time alone does not prove failure when observations may be incomplete.
 
+For December, Knight makes no assumption that the logs are complete. When it cannot rule out a missed event, the verdict stays Inconclusive (David, 2026-12-16).
+
 ## Consequences
 
 - Example: an observation window expires with no completion evidence and Knight cannot establish observation completeness. The verdict is Inconclusive, not Violated.
