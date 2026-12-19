@@ -36,9 +36,7 @@ An accepted transfer completes within 30 seconds.
 ## Debit and credit services
 
 - The debit service records the transfer ID under a unique constraint and debits the account in the same transaction. A repeated event therefore cannot debit twice.
-- It prevents overdraft in one of two ways (**Open:** which one):
-  - `SELECT ... FOR UPDATE` on the account row, then check and update; or
-  - a conditional update: `UPDATE accounts SET balance = balance - x WHERE id = ? AND balance >= x`. Zero rows updated means insufficient funds.
+- It prevents overdraft with a row lock: `SELECT ... FOR UPDATE` on the account row, check the balance, then update. Chosen for now because it is the approach David knows (decided by David, 2026-12-19). A conditional update (`UPDATE accounts SET balance = balance - x WHERE id = ? AND balance >= x`; zero rows updated means insufficient funds) would work equally well.
 - The credit service works the same way.
 
 ## Failures and recovery (saga)
@@ -55,7 +53,6 @@ An accepted transfer completes within 30 seconds.
 
 ## Open items
 
-- `SELECT FOR UPDATE` or conditional update for overdraft protection.
 - **Logging:** the testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts ([ADR-006](adr/ADR-006-no-mandatory-knight-sdk.md)). Whether that alone is enough to avoid tidy, Knight-friendly logs is still open.
 - **Observation window:** length still to be set. It must be at least the contract deadline (30s) plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
 - **Ground truth:** what really happened to each transfer must be recorded outside Knight's evidence path, so Knight's verdicts can be checked against it. How the testbed records it is not yet designed.
