@@ -1,0 +1,62 @@
+# Payments testbed design
+
+**Author:** David Madu ([@Md-coder](https://github.com/Md-coder))
+
+**Status:** Proposed. Design agreed by David on a voice call (2026-12-19); written up by Claude from his words and awaiting his review.
+
+The testbed is a small payments system that Knight watches. It exists to give Knight real business behaviour to verify, and real failures to investigate.
+
+## Services
+
+- **Coordinator:** takes transfer requests over HTTP and drives each transfer to its end.
+- **Debit service:** takes money from the sender's account.
+- **Credit service:** adds money to the receiver's account.
+
+## The first contract
+
+An accepted transfer completes within 30 seconds.
+
+- **Accepted:** the coordinator has durably recorded the transfer attempt. No money has moved yet. The 30-second clock starts here.
+- **Completed:** the coordinator's record marks the whole transfer done. See [ADR-021](adr/ADR-021-coordinator-record-defines-completion.md).
+
+## Request flow
+
+1. The sender's HTTP request reaches the coordinator with an idempotency key. A retried request never creates a second transfer.
+2. The coordinator saves the transfer and an outbox row in one database transaction.
+3. A relay reads the outbox and publishes the event to Kafka.
+4. The debit service and the credit service consume their events and report back to the coordinator.
+
+## Kafka
+
+- Single node, running in Docker.
+- Messages are keyed by account ID, so order holds for each account.
+- 12 partitions, which divide evenly across 1, 2, 3, 4 or 6 consumers.
+- **Open:** which account ID keys the debit event and which keys the credit event.
+
+## Debit and credit services
+
+- The debit service records the transfer ID under a unique constraint and debits the account in the same transaction. A repeated event therefore cannot debit twice.
+- It prevents overdraft in one of two ways (**Open:** which one):
+  - `SELECT ... FOR UPDATE` on the account row, then check and update; or
+  - a conditional update: `UPDATE accounts SET balance = balance - x WHERE id = ? AND balance >= x`. Zero rows updated means insufficient funds.
+- The credit service works the same way.
+
+## Failures and recovery (saga)
+
+- **Definite credit failure:** the coordinator issues a compensating refund to the sender.
+- **Timeout or no reply:** the transfer stays pending and the coordinator asks again. This is safe because of the idempotency keys. A refund happens only on a definite failure, never on a timeout.
+- **Reconciliation job:** compares the ledgers and flags transfers stuck in pending. Rare cases go to a human.
+
+## Poison messages
+
+- Only transient errors, such as a database timeout, are retried: up to 3 tries, then the message goes to a dead letter queue (DLQ).
+- Obviously bad events go straight to the DLQ.
+- The coordinator is told, so the transfer is marked failed or flagged for reconciliation.
+
+## Open items
+
+- Which account ID keys the debit and credit events (see Kafka above).
+- `SELECT FOR UPDATE` or conditional update for overdraft protection.
+- **Logging:** the testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts ([ADR-006](adr/ADR-006-no-mandatory-knight-sdk.md)). Whether that alone is enough to avoid tidy, Knight-friendly logs is still open.
+- **Observation window:** length still to be set. It must be at least the contract deadline (30s) plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
+- **Ground truth:** what really happened to each transfer must be recorded outside Knight's evidence path, so Knight's verdicts can be checked against it. How the testbed records it is not yet designed.
