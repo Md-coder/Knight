@@ -31,7 +31,7 @@ An accepted transfer completes within 30 seconds.
 - Single node, running in Docker.
 - Messages are keyed by account ID, so order holds for each account.
 - 12 partitions, which divide evenly across 1, 2, 3, 4 or 6 consumers.
-- **Open:** which account ID keys the debit event and which keys the credit event.
+- Each event is keyed by the account whose balance it changes: the debit event by the sender's account ID, the credit event by the receiver's account ID. Kafka hashes the key onto one of the 12 partitions. (Decided by David, 2026-12-19.)
 
 ## Debit and credit services
 
@@ -55,7 +55,6 @@ An accepted transfer completes within 30 seconds.
 
 ## Open items
 
-- Which account ID keys the debit and credit events (see Kafka above).
 - `SELECT FOR UPDATE` or conditional update for overdraft protection.
 - **Logging:** the testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts ([ADR-006](adr/ADR-006-no-mandatory-knight-sdk.md)). Whether that alone is enough to avoid tidy, Knight-friendly logs is still open.
 - **Observation window:** length still to be set. It must be at least the contract deadline (30s) plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
