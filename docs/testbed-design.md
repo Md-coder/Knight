@@ -18,6 +18,7 @@ An accepted transfer completes within 30 seconds.
 
 - **Accepted:** the coordinator has durably recorded the transfer attempt. No money has moved yet. The 30-second clock starts here.
 - **Completed:** the coordinator's record marks the whole transfer done. See [ADR-021](adr/ADR-021-coordinator-record-defines-completion.md).
+- **Observation window:** 60 seconds for now (decided by David, 2026-12-19). This is a testbed and the real log lag is unknown until it is measured; David expects late evidence around the 45-second mark. Revisit once log lag is measured. The window must stay at least the 30-second deadline plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
 
 ## Request flow
 
@@ -54,5 +55,4 @@ An accepted transfer completes within 30 seconds.
 ## Open items
 
 - **Logging:** the testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts ([ADR-006](adr/ADR-006-no-mandatory-knight-sdk.md)). Whether that alone is enough to avoid tidy, Knight-friendly logs is still open.
-- **Observation window:** length still to be set. It must be at least the contract deadline (30s) plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
 - **Ground truth:** what really happened to each transfer must be recorded outside Knight's evidence path, so Knight's verdicts can be checked against it. How the testbed records it is not yet designed.
