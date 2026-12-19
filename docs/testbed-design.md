@@ -52,7 +52,14 @@ An accepted transfer completes within 30 seconds.
 - Obviously bad events go straight to the DLQ.
 - The coordinator is told, so the transfer is marked failed or flagged for reconciliation.
 
+## Ground truth
+
+What really happened to each transfer is recorded outside Knight's evidence path, so Knight's verdicts can be checked against it. Knight only sees logs.
+
+- The source of record is the coordinator's own record of each transfer, in its database, not its logs.
+- It is cross-checked against the debit service's and the credit service's own records, so the truth is checked in three places. This guards against a coordinator bug that corrupts both its record and its logs.
+- Decided by David, 2026-12-19.
+
 ## Open items
 
 - **Logging:** the testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts ([ADR-006](adr/ADR-006-no-mandatory-knight-sdk.md)). Whether that alone is enough to avoid tidy, Knight-friendly logs is still open.
-- **Ground truth:** what really happened to each transfer must be recorded outside Knight's evidence path, so Knight's verdicts can be checked against it. How the testbed records it is not yet designed.
