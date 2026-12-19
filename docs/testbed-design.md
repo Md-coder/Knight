@@ -1,6 +1,6 @@
 # Payments testbed design
 
-**Author:** David Madu ([@Md-coder](https://github.com/Md-coder))
+**Author:** Madu David ([@Md-coder](https://github.com/Md-coder))
 
 **Status:** Proposed. Design agreed by David on a voice call (2026-12-19); written up by Claude from his words and awaiting his review.
 
