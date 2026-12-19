@@ -12,6 +12,14 @@ The testbed is a small payments system that Knight watches. It exists to give Kn
 - **Debit service:** takes money from the sender's account.
 - **Credit service:** adds money to the receiver's account.
 
+## Service layout
+
+Decided by David, 2026-12-19.
+
+- The services run like real microservices: each lives in its own folder and runs as an independent service.
+- They share one Postgres instance, but each service has its own schema and its own database user, so it physically cannot touch another service's tables.
+- The services are started together, for example with Docker Compose.
+
 ## The first contract
 
 An accepted transfer completes within 30 seconds.
