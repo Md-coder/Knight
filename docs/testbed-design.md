@@ -18,7 +18,7 @@ An accepted transfer completes within 30 seconds.
 
 - **Accepted:** the coordinator has durably recorded the transfer attempt. No money has moved yet. The 30-second clock starts here.
 - **Completed:** the coordinator's record marks the whole transfer done. See [ADR-021](adr/ADR-021-coordinator-record-defines-completion.md).
-- **Observation window:** 60 seconds for now (decided by David, 2026-12-19). This is a testbed and the real log lag is unknown until it is measured; David expects late evidence around the 45-second mark and keeps extra margin on top for any eventuality. Revisit once log lag is measured. The window must stay at least the 30-second deadline plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
+- **Observation window:** 60 seconds for now (decided by David, 2026-12-19). This is a testbed and the real log lag is unknown until it is measured; Counted from acceptance: the 30-second deadline, plus about 15 seconds of expected log lag (so late evidence by around 45 seconds), plus 15 seconds of margin for anything unexpected. Revisit once log lag is measured. The window must stay at least the 30-second deadline plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
 
 ## Request flow
 
