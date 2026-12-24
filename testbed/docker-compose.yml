@@ -1,0 +1,109 @@
+# Local testbed only: every port is bound to this machine.
+# Passwords come from .env. Copy .env.example to get started.
+name: knight-testbed
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+      # Used once by postgres/init to create a login for each service.
+      COORDINATOR_DB_PASSWORD: ${COORDINATOR_DB_PASSWORD:?copy .env.example to .env first}
+      DEBIT_DB_PASSWORD: ${DEBIT_DB_PASSWORD:?copy .env.example to .env first}
+      CREDIT_DB_PASSWORD: ${CREDIT_DB_PASSWORD:?copy .env.example to .env first}
+      POSTGRES_DB: testbed
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: the image runs a socket-only server while the init scripts run.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "testbed"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One node that is both broker and controller.
+  # From another container use kafka:19092. From your own machine use localhost:9092.
+  kafka:
+    image: apache/kafka:4.2.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: CONTAINERS://:19092,HOST://:9092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: CONTAINERS://kafka:19092,HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTAINERS:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: CONTAINERS
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # A mistyped topic name should fail, not create a new topic.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    ports: ["127.0.0.1:9092:9092"]
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --list"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # Creates the topics, then exits.
+  kafka-topics:
+    image: apache/kafka:4.2.0
+    depends_on:
+      kafka: { condition: service_healthy }
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        for topic in debit-requested debit-replied; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 \
+            --create --if-not-exists --topic $$topic --partitions 12 --replication-factor 1
+        done
+
+  coordinator:
+    build: ./coordinator
+    environment:
+      PORT: 3000
+      PGHOST: postgres
+      PGDATABASE: testbed
+      PGUSER: coordinator
+      PGPASSWORD: ${COORDINATOR_DB_PASSWORD:?copy .env.example to .env first}
+      KAFKA_BROKERS: kafka:19092
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: &ready
+      postgres: { condition: service_healthy }
+      kafka-topics: { condition: service_completed_successfully }
+
+  debit:
+    build: ./debit
+    environment:
+      PORT: 3001
+      PGHOST: postgres
+      PGDATABASE: testbed
+      PGUSER: debit
+      PGPASSWORD: ${DEBIT_DB_PASSWORD:?copy .env.example to .env first}
+      KAFKA_BROKERS: kafka:19092
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on: *ready
+
+  credit:
+    build: ./credit
+    environment:
+      PORT: 3002
+      PGHOST: postgres
+      PGDATABASE: testbed
+      PGUSER: credit
+      PGPASSWORD: ${CREDIT_DB_PASSWORD:?copy .env.example to .env first}
+    ports: ["127.0.0.1:3002:3002"]
+    depends_on: *ready
+
+volumes:
+  postgres-data:
+  kafka-data:
