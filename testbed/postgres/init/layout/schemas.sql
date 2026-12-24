@@ -7,16 +7,16 @@ CREATE SCHEMA credit AUTHORIZATION credit;
 
 -- The bank's balances are the one thing two services share. Debit and credit can
 -- read accounts and change balances. The coordinator cannot see them.
-CREATE SCHEMA bank;
-CREATE TABLE bank.accounts (
+CREATE SCHEMA ledger;
+CREATE TABLE ledger.accounts (
   id      text PRIMARY KEY,
   balance bigint NOT NULL CHECK (balance >= 0) -- in the smallest unit, e.g. kobo
 );
-GRANT USAGE ON SCHEMA bank TO debit, credit;
-GRANT SELECT, UPDATE (balance) ON bank.accounts TO debit, credit;
+GRANT USAGE ON SCHEMA ledger TO debit, credit;
+GRANT SELECT, UPDATE (balance) ON ledger.accounts TO debit, credit;
 
 -- Made-up accounts to play with.
-INSERT INTO bank.accounts (id, balance) VALUES
+INSERT INTO ledger.accounts (id, balance) VALUES
   ('ada', 1000000),
   ('bola', 1000000),
   ('chidi', 0);

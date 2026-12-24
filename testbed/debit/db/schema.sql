@@ -1,4 +1,4 @@
--- The debit service's own records. Balances live in bank.accounts, which it
+-- The debit service's own records. Balances live in ledger.accounts, which it
 -- shares with the credit service.
 
 -- One row per transfer handled, including refused ones. The primary key is what

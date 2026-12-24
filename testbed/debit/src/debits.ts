@@ -12,7 +12,7 @@ export type DebitResult = { outcome: DebitReplied["outcome"]; repeated: boolean 
 export function applyDebit(pool: pg.Pool, event: DebitRequested): Promise<DebitResult> {
   return inTransaction(pool, async (client) => {
     // The row lock makes every other change to this balance wait until we finish.
-    const account = await client.query(`SELECT balance FROM bank.accounts WHERE id = $1 FOR UPDATE`, [
+    const account = await client.query(`SELECT balance FROM ledger.accounts WHERE id = $1 FOR UPDATE`, [
       event.senderAccountId,
     ]);
 
@@ -33,7 +33,7 @@ export function applyDebit(pool: pg.Pool, event: DebitRequested): Promise<DebitR
     }
 
     if (outcome === "debited") {
-      await client.query(`UPDATE bank.accounts SET balance = balance - $2 WHERE id = $1`, [
+      await client.query(`UPDATE ledger.accounts SET balance = balance - $2 WHERE id = $1`, [
         event.senderAccountId,
         event.amount,
       ]);

@@ -32,7 +32,7 @@ curl -X POST localhost:3000/transfers \
 Check on it with `curl localhost:3000/transfers/<id>`. To see the balances:
 
 ```sh
-docker compose exec postgres psql -U postgres testbed -c 'SELECT * FROM bank.accounts'
+docker compose exec postgres psql -U postgres testbed -c 'SELECT * FROM ledger.accounts'
 ```
 
 `docker compose down` stops everything. Adding `-v` also deletes the data, which you need after changing anything in `postgres/init`.

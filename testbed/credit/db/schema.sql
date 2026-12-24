@@ -1,2 +1,2 @@
 -- The credit service's own records will go here, when the credit path is built.
--- Balances live in bank.accounts, which it shares with the debit service.
+-- Balances live in ledger.accounts, which it shares with the debit service.

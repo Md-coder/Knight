@@ -120,5 +120,5 @@ test("a successful debit does not finish the transfer", async () => {
 });
 
 test("the coordinator cannot see the bank's balances", async () => {
-  await assert.rejects(pool.query("SELECT * FROM bank.accounts"), /permission denied for schema/);
+  await assert.rejects(pool.query("SELECT * FROM ledger.accounts"), /permission denied for schema/);
 });

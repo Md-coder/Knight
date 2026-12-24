@@ -26,9 +26,9 @@ Decided by David, 2026-12-19. Database sharing changed by David, 2026-12-24.
 
 - The services run like real microservices: each lives in its own folder and runs as an independent service.
 - They share one Postgres database, and each service has its own database user.
-- The debit and credit services share one balances table, so an account has one balance and can both send and receive. This replaces the earlier rule that no service touches another's tables. The trade-off is that changing that table affects both services.
+- The debit and credit services share one balances table, so an account has one balance and can both send and receive. The table lives in its own schema, `ledger`, which only the debit and credit logins can use. (Decided by David, 2026-12-24.) This replaces the earlier rule that no service touches another's tables. The trade-off is that changing that table affects both services.
 - The coordinator's transfer records stay private to it. The other services cannot read or change them, and the coordinator cannot see the balances.
-- The debit and credit services each keep a private record of the transfers they have handled.
+- The debit and credit services each keep a private table of the transfers they have handled, in their own schema.
 - The services are started together with Docker Compose.
 
 ## The first contract

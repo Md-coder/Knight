@@ -13,9 +13,9 @@ const pool = createPool({
 const debit = (amount: number, transferId: string = randomUUID(), senderAccountId = "ada") =>
   applyDebit(pool, { transferId, senderAccountId, amount });
 const setBalance = (balance: number) =>
-  pool.query(`UPDATE bank.accounts SET balance = $1 WHERE id = 'ada'`, [balance]);
+  pool.query(`UPDATE ledger.accounts SET balance = $1 WHERE id = 'ada'`, [balance]);
 const balance = async () =>
-  Number((await pool.query(`SELECT balance FROM bank.accounts WHERE id = 'ada'`)).rows[0].balance);
+  Number((await pool.query(`SELECT balance FROM ledger.accounts WHERE id = 'ada'`)).rows[0].balance);
 const replies = async () =>
   (await pool.query(`SELECT payload FROM outbox ORDER BY id`)).rows.map((row) => row.payload);
 

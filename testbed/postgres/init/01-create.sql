@@ -8,8 +8,8 @@ CREATE ROLE debit LOGIN PASSWORD :'debit_password';
 CREATE ROLE credit LOGIN PASSWORD :'credit_password';
 
 ALTER ROLE coordinator SET search_path = coordinator;
-ALTER ROLE debit SET search_path = debit, bank;
-ALTER ROLE credit SET search_path = credit, bank;
+ALTER ROLE debit SET search_path = debit, ledger;
+ALTER ROLE credit SET search_path = credit, ledger;
 
 -- "testbed" is the real one. "testbed_test" is for the automated tests, so they
 -- never touch the transfers you are experimenting with.
