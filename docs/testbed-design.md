@@ -78,6 +78,15 @@ Replies go through Kafka too. (Decided by David, 2026-12-24: one channel in both
 - **No reply from the credit service:** the transfer stays pending and the coordinator asks again. This is safe because of the idempotency keys. The credit may have happened, so there is no refund until the credit has definitely failed.
 - **Reconciliation job:** compares the ledgers and flags transfers stuck in pending or cancelling. Rare cases go to a human.
 
+### Choices made while building (proposed)
+
+The approved design does not cover these. Claude chose them on 2026-12-25 while building, and they await David's review.
+
+- **Refunds use the debit topics.** A refund request goes to the debit service on the same topic, with the same key, as the debit it undoes, so it can never overtake that debit.
+- **A credit that can never succeed also uses *cancelling*.** If the receiver's account does not exist, the transfer is *cancelling* while the sender is refunded, then *failed*.
+- **Resend timing.** The coordinator checks its records every 2 seconds. It asks for a credit again 5 seconds after the first try, then waits 10 seconds, then 15, up to a minute between tries.
+- **A repeated request gets the earlier reply again.** The debit and credit services move no money for it.
+
 ## Poison messages
 
 - Only transient errors, such as a database timeout, are retried: up to 3 tries, then the message goes to a dead letter queue (DLQ).

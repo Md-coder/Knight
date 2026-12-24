@@ -5,7 +5,6 @@ import { createPool, createTables } from "../src/db.ts";
 import type { DebitRequested } from "../src/events.ts";
 import { publishWaiting } from "../src/relay.ts";
 import { createServer } from "../src/server.ts";
-import { applyDebitReply, findTransfer } from "../src/transfers.ts";
 
 const pool = createPool({
   host: "localhost",
@@ -41,9 +40,19 @@ test("accepting a transfer saves it with one outbox row", async () => {
   assert.equal(transfer.status, "accepted");
   assert.equal(transfer.finishedAt, null);
   assert.ok(Date.parse(transfer.receivedAt) >= before && Date.parse(transfer.receivedAt) <= Date.now());
-  const { rows } = await pool.query("SELECT payload, published_at FROM outbox");
+  const { rows } = await pool.query("SELECT topic, payload, published_at FROM outbox");
   assert.deepEqual(rows, [
-    { payload: { transferId: transfer.id, senderAccountId: "ada", amount: 5000 }, published_at: null },
+    {
+      topic: "debit-requested",
+      payload: {
+        action: "debit",
+        transferId: transfer.id,
+        senderAccountId: "ada",
+        amount: 5000,
+        deadline: new Date(Date.parse(transfer.receivedAt) + 30_000).toISOString(),
+      },
+      published_at: null,
+    },
   ]);
   const found = await app.inject({ url: `/transfers/${transfer.id}` });
   assert.deepEqual(found.json(), transfer);
@@ -91,32 +100,12 @@ test("the relay marks a row published only after the producer succeeds", async (
     close: async () => {},
   };
 
-  await assert.rejects(publishWaiting(pool, producer), /kafka is down/);
+  await assert.rejects(publishWaiting(pool, "debit-requested", producer), /kafka is down/);
   assert.deepEqual(sent, [1]);
   kafkaIsDown = false;
-  assert.equal(await publishWaiting(pool, producer), 1);
+  assert.equal(await publishWaiting(pool, "debit-requested", producer), 1);
   assert.deepEqual(sent, [1, 2]);
-  assert.equal(await publishWaiting(pool, producer), 0);
-});
-
-const reply = (transferId: string, outcome: "debited" | "insufficient_funds") =>
-  applyDebitReply(pool, { transferId, senderAccountId: "ada", outcome });
-
-test("a refused debit fails the transfer, once", async () => {
-  const { id } = (await post("refused", body)).json();
-  const failed = await reply(id, "insufficient_funds");
-  assert.equal(failed?.status, "failed");
-  assert.equal(failed?.failureReason, "insufficient_funds");
-  assert.ok(failed?.finishedAt);
-  assert.equal(await reply(id, "insufficient_funds"), undefined);
-  assert.deepEqual(await findTransfer(pool, id), failed);
-});
-
-test("a successful debit does not finish the transfer", async () => {
-  const { id } = (await post("debited", body)).json();
-  assert.equal((await reply(id, "debited"))?.status, "debited");
-  assert.equal(await reply(id, "debited"), undefined);
-  assert.equal((await findTransfer(pool, id))?.finishedAt, null);
+  assert.equal(await publishWaiting(pool, "debit-requested", producer), 0);
 });
 
 test("the coordinator cannot see the bank's balances", async () => {

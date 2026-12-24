@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { createPool, createTables } from "./db.ts";
 import { createDebitReplyProducer } from "./debit-reply-producer.ts";
 import { startDebitRequestConsumer } from "./debit-request-consumer.ts";
-import { applyDebit } from "./debits.ts";
+import { applyDebit, applyRefund } from "./debits.ts";
 import type { DebitRequested } from "./events.ts";
 import { log } from "./log.ts";
 import { startIfWritten } from "./not-written-yet.ts";
@@ -25,10 +25,12 @@ const port = Number(process.env.PORT ?? 3001);
 server.listen(port, () => log.info(`listening on port ${port}`));
 
 async function handleDebitRequest(event: DebitRequested): Promise<void> {
-  const { transferId, amount } = event;
-  const { outcome, repeated } = await applyDebit(pool, event);
-  if (repeated) log.warn({ transferId }, "duplicate debit request ignored");
+  const { action, transferId, amount } = event;
+  const { outcome, repeated } =
+    action === "refund" ? await applyRefund(pool, event) : await applyDebit(pool, event);
+  if (repeated) log.warn({ transferId, outcome }, `duplicate ${action} request, repeating the reply`);
   else if (outcome === "debited") log.info({ transferId, amount }, "account debited");
+  else if (outcome === "refunded") log.info({ transferId, amount }, "account refunded");
   else log.info({ transferId, reason: outcome }, "debit refused");
 }
 

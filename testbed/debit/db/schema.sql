@@ -7,8 +7,11 @@ CREATE TABLE IF NOT EXISTS debits (
   transfer_id uuid PRIMARY KEY,
   account_id  text NOT NULL,
   amount      bigint NOT NULL CHECK (amount > 0),
-  outcome     text NOT NULL CHECK (outcome IN ('debited', 'insufficient_funds', 'unknown_account')),
-  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
+  outcome     text NOT NULL CHECK (outcome IN
+                ('debited', 'refunded', 'nothing_taken', 'insufficient_funds', 'unknown_account')),
+  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  refunded_at timestamptz,
+  CHECK ((outcome = 'refunded') = (refunded_at IS NOT NULL))
 );
 
 -- Replies waiting to go to Kafka. Written in the same transaction as the debit.

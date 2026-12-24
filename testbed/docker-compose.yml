@@ -62,7 +62,7 @@ services:
       - /bin/sh
       - -ec
       - |
-        for topic in debit-requested debit-replied; do
+        for topic in debit-requested debit-replied credit-requested credit-replied; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 \
             --create --if-not-exists --topic $$topic --partitions 12 --replication-factor 1
         done
@@ -101,6 +101,7 @@ services:
       PGDATABASE: testbed
       PGUSER: credit
       PGPASSWORD: ${CREDIT_DB_PASSWORD:?copy .env.example to .env first}
+      KAFKA_BROKERS: kafka:19092
     ports: ["127.0.0.1:3002:3002"]
     depends_on: *ready
 
