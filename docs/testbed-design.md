@@ -70,9 +70,8 @@ Replies go through Kafka too. (Decided by David, 2026-12-24: one channel in both
 
 - **Refused debit,** such as insufficient funds: the coordinator marks the transfer failed straight away. No money moved, so there is no retry and no refund.
 - **Definite credit failure:** the coordinator issues a compensating refund to the sender. The transfer is marked failed only once the sender has been refunded. (Decided by David, 2026-12-24: calling it finished earlier would be a lie.) If the refund takes it past 30 seconds, the promise is broken.
-- **Deadline on every debit and credit message:** the moment the transfer's 30 seconds run out. A service that reads a message after its deadline moves no money. (Decided by David, 2026-12-24.) The service compares the deadline with its own clock, so clock drift between services can shift the cut-off slightly.
-  - Late debit: the debit service takes nothing and replies "nothing taken", so the coordinator can finish the transfer.
-  - Late credit: the credit service credits nothing. What it replies is still open, see below.
+- **Deadline on every debit message:** the moment the transfer's 30 seconds run out. If the debit service reads the message after that, it takes nothing and replies "nothing taken", so the coordinator can finish the transfer. (Decided by David, 2026-12-24.) The debit service compares the deadline with its own clock, so clock drift between services can shift the cut-off slightly.
+  - Credit messages carry no deadline. By then the sender has already been debited, so a late credit still goes through. The transfer ends as done, but late, so the promise is broken.
 - **No reply from the debit service within 30 seconds:** the coordinator marks the transfer *cancelling* and never sends the credit. Knight calls the promise broken. (Decided by David, 2026-12-24. For the debit, this replaces waiting and asking again.)
   - The debit message is still in Kafka and cannot be taken back. The deadline stops most late debits, but the debit may have happened just in time with only its reply late. That is why the transfer is not marked failed yet, and why a refund can still be needed.
   - It becomes *failed* only once the debit service confirms that it took nothing, or that it took the money and the refund is done.
@@ -99,5 +98,4 @@ The testbed's logging is written the way an ordinary team would write it, before
 
 ## Open items
 
-- What the credit service replies when it reads a message after its deadline. It could reply "nothing credited", so that the coordinator refunds the sender. This has to fit with the rule for a silent credit service: asking again after the deadline can no longer cause a credit, only find out what happened.
 - How the logs physically reach Knight. The testbed can be built without this.
