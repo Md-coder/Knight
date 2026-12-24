@@ -1,6 +1,6 @@
 # ADR-021: The coordinator's record defines completion
 
-**Status:** Approved (2026-12-13). Amended 2026-12-24: David widened the promise from "completes" to "is marked done or failed". Wording of the amendment awaits his review.
+**Status:** Approved (2026-12-13). Amended 2026-12-24: David widened the promise from "completes" to "is marked done or failed". Amendment approved by David (2026-12-24).
 
 ## Context
 

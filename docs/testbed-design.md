@@ -2,7 +2,7 @@
 
 **Author:** Madu David ([@Md-coder](https://github.com/Md-coder))
 
-**Status:** Proposed. Design agreed by David on voice calls (2026-12-19, updated 2026-12-24); written up by Claude from his words and awaiting his review.
+**Status:** Approved by David (2026-12-24). Design agreed by David on voice calls (2026-12-19, updated 2026-12-24); written up by Claude from his words.
 
 The testbed is a small payments system that Knight watches. It exists to give Knight real business behaviour to verify, and real failures to investigate. It starts small and grows from there.
 
