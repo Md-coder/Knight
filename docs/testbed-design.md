@@ -38,6 +38,7 @@ Every transfer the coordinator receives is marked done or failed within 30 secon
 - **Received:** the request reaches the coordinator. The 30-second clock starts here. The coordinator saves this time with the transfer.
 - **Accepted:** the coordinator has durably recorded the transfer. No money has moved yet.
 - **Done:** the coordinator has heard back that both the debit and the credit succeeded, and has marked the transfer done.
+- **Cancelling:** no reply came from the debit service in time. The transfer is not finished, so this state does not keep the promise.
 - **Failed:** the transfer has ended without moving money, or the sender has their money back. A clean failure in time, such as insufficient funds, keeps the promise.
 - **Observation window:** 60 seconds for now (decided by David, 2026-12-19). This is a testbed and the real log lag is unknown until it is measured. Counted from the moment the clock starts: the 30-second deadline, plus about 15 seconds of expected log lag (so late evidence by around 45 seconds), plus 15 seconds of margin for anything unexpected. Revisit once log lag is measured. The window must stay at least the 30-second deadline plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
 
@@ -69,8 +70,11 @@ Replies go through Kafka too. (Decided by David, 2026-12-24: one channel in both
 
 - **Refused debit,** such as insufficient funds: the coordinator marks the transfer failed straight away. No money moved, so there is no retry and no refund.
 - **Definite credit failure:** the coordinator issues a compensating refund to the sender. The transfer is marked failed only once the sender has been refunded. (Decided by David, 2026-12-24: calling it finished earlier would be a lie.) If the refund takes it past 30 seconds, the promise is broken.
-- **Timeout or no reply:** the transfer stays pending and the coordinator asks again. This is safe because of the idempotency keys. A refund happens only on a definite failure, never on a timeout.
-- **Reconciliation job:** compares the ledgers and flags transfers stuck in pending. Rare cases go to a human.
+- **No reply from the debit service within 30 seconds:** the coordinator marks the transfer *cancelling* and never sends the credit. Knight calls the promise broken. (Decided by David, 2026-12-24. For the debit, this replaces waiting and asking again.)
+  - The debit message is still in Kafka and cannot be taken back, so the debit may still happen late. That is why the transfer is not marked failed yet.
+  - It becomes *failed* only once the debit service confirms that it took nothing, or that it took the money and the refund is done.
+- **No reply from the credit service:** the transfer stays pending and the coordinator asks again. This is safe because of the idempotency keys. The credit may have happened, so there is no refund until the credit has definitely failed.
+- **Reconciliation job:** compares the ledgers and flags transfers stuck in pending or cancelling. Rare cases go to a human.
 
 ## Poison messages
 
@@ -92,4 +96,5 @@ The testbed's logging is written the way an ordinary team would write it, before
 
 ## Open items
 
+- Whether the debit message carries a deadline, so that a debit service reading it late takes no money. Suggested by Claude, not decided. Without it, a late debit goes through and is then refunded.
 - How the logs physically reach Knight. The testbed can be built without this.
