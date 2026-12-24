@@ -4,9 +4,12 @@ import { after, before, beforeEach, test } from "node:test";
 import { createPool, createTables } from "../src/db.ts";
 import { applyDebit } from "../src/debits.ts";
 
-const pool = createPool(
-  process.env.TEST_DATABASE_URL ?? "postgres://debit:debit@localhost:5432/testbed_test",
-);
+const pool = createPool({
+  host: "localhost",
+  database: "testbed_test",
+  user: "debit",
+  password: process.env.DEBIT_DB_PASSWORD,
+});
 const debit = (amount: number, transferId: string = randomUUID(), senderAccountId = "ada") =>
   applyDebit(pool, { transferId, senderAccountId, amount });
 const setBalance = (balance: number) =>

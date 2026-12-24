@@ -16,6 +16,7 @@ You need Docker.
 
 ```sh
 cd testbed
+cp .env.example .env   # then choose your own passwords in .env
 docker compose up --build
 ```
 
@@ -56,10 +57,10 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
 
 ## Test it
 
-You need Node 22.18 or newer. The tests use their own database, so they leave your transfers alone.
+You need Node 22.18 or newer. The tests read the passwords from `.env` and use their own database, so they leave your transfers alone.
 
 ```sh
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres   # needs .env, see above
 cd coordinator   # or debit
 npm install
 npm run typecheck

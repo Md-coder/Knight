@@ -7,9 +7,12 @@ import { publishWaiting } from "../src/relay.ts";
 import { createServer } from "../src/server.ts";
 import { applyDebitReply, findTransfer } from "../src/transfers.ts";
 
-const pool = createPool(
-  process.env.TEST_DATABASE_URL ?? "postgres://coordinator:coordinator@localhost:5432/testbed_test",
-);
+const pool = createPool({
+  host: "localhost",
+  database: "testbed_test",
+  user: "coordinator",
+  password: process.env.COORDINATOR_DB_PASSWORD,
+});
 const app = createServer(pool);
 const body = { senderAccountId: "ada", receiverAccountId: "bola", amount: 5000 };
 

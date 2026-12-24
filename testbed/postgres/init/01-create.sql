@@ -1,7 +1,11 @@
 -- Runs once, when the Postgres volume is first created.
-CREATE ROLE coordinator LOGIN PASSWORD 'coordinator';
-CREATE ROLE debit LOGIN PASSWORD 'debit';
-CREATE ROLE credit LOGIN PASSWORD 'credit';
+\getenv coordinator_password COORDINATOR_DB_PASSWORD
+\getenv debit_password DEBIT_DB_PASSWORD
+\getenv credit_password CREDIT_DB_PASSWORD
+
+CREATE ROLE coordinator LOGIN PASSWORD :'coordinator_password';
+CREATE ROLE debit LOGIN PASSWORD :'debit_password';
+CREATE ROLE credit LOGIN PASSWORD :'credit_password';
 
 ALTER ROLE coordinator SET search_path = coordinator;
 ALTER ROLE debit SET search_path = debit, bank;

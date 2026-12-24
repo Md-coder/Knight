@@ -1,5 +1,5 @@
-# Local testbed only. Passwords are throwaway development values, and every
-# port is bound to this machine.
+# Local testbed only: every port is bound to this machine.
+# Passwords come from .env. Copy .env.example to get started.
 name: knight-testbed
 
 services:
@@ -7,7 +7,11 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+      # Used once by postgres/init to create a login for each service.
+      COORDINATOR_DB_PASSWORD: ${COORDINATOR_DB_PASSWORD:?copy .env.example to .env first}
+      DEBIT_DB_PASSWORD: ${DEBIT_DB_PASSWORD:?copy .env.example to .env first}
+      CREDIT_DB_PASSWORD: ${CREDIT_DB_PASSWORD:?copy .env.example to .env first}
       POSTGRES_DB: testbed
     ports: ["127.0.0.1:5432:5432"]
     volumes:
@@ -67,7 +71,10 @@ services:
     build: ./coordinator
     environment:
       PORT: 3000
-      DATABASE_URL: postgres://coordinator:coordinator@postgres:5432/testbed
+      PGHOST: postgres
+      PGDATABASE: testbed
+      PGUSER: coordinator
+      PGPASSWORD: ${COORDINATOR_DB_PASSWORD:?copy .env.example to .env first}
       KAFKA_BROKERS: kafka:19092
     ports: ["127.0.0.1:3000:3000"]
     depends_on: &ready
@@ -78,7 +85,10 @@ services:
     build: ./debit
     environment:
       PORT: 3001
-      DATABASE_URL: postgres://debit:debit@postgres:5432/testbed
+      PGHOST: postgres
+      PGDATABASE: testbed
+      PGUSER: debit
+      PGPASSWORD: ${DEBIT_DB_PASSWORD:?copy .env.example to .env first}
       KAFKA_BROKERS: kafka:19092
     ports: ["127.0.0.1:3001:3001"]
     depends_on: *ready
@@ -87,7 +97,10 @@ services:
     build: ./credit
     environment:
       PORT: 3002
-      DATABASE_URL: postgres://credit:credit@postgres:5432/testbed
+      PGHOST: postgres
+      PGDATABASE: testbed
+      PGUSER: credit
+      PGPASSWORD: ${CREDIT_DB_PASSWORD:?copy .env.example to .env first}
     ports: ["127.0.0.1:3002:3002"]
     depends_on: *ready
 
