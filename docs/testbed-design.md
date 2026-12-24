@@ -2,9 +2,11 @@
 
 **Author:** Madu David ([@Md-coder](https://github.com/Md-coder))
 
-**Status:** Proposed. Design agreed by David on a voice call (2026-12-19); written up by Claude from his words and awaiting his review.
+**Status:** Proposed. Design agreed by David on voice calls (2026-12-19, updated 2026-12-24); written up by Claude from his words and awaiting his review.
 
-The testbed is a small payments system that Knight watches. It exists to give Knight real business behaviour to verify, and real failures to investigate.
+The testbed is a small payments system that Knight watches. It exists to give Knight real business behaviour to verify, and real failures to investigate. It starts small and grows from there.
+
+This first testbed is a transfer between two accounts in the same bank. The coordinator is the bank's gateway: every request goes through it.
 
 ## Services
 
@@ -12,28 +14,43 @@ The testbed is a small payments system that Knight watches. It exists to give Kn
 - **Debit service:** takes money from the sender's account.
 - **Credit service:** adds money to the receiver's account.
 
+### Deliberate simplifications
+
+- **Debit and credit are separate services only to make this a distributed system.** Inside a real bank they would normally be one core ledger. The split gives messages real boundaries to cross, and gives things a place to fail, which is what Knight needs to watch.
+- **One database for everything,** because it is easy to work with. The cost is that all three services lose their database together.
+- **Kafka is here for hands-on learning.** A project this size does not need it.
+
 ## Service layout
 
-Decided by David, 2026-12-19.
+Decided by David, 2026-12-19. Database sharing changed by David, 2026-12-24.
 
 - The services run like real microservices: each lives in its own folder and runs as an independent service.
-- They share one Postgres instance, but each service has its own schema and its own database user, so it physically cannot touch another service's tables.
-- The services are started together, for example with Docker Compose.
+- They share one Postgres database, and each service has its own database user.
+- The debit and credit services share one balances table, so an account has one balance and can both send and receive. This replaces the earlier rule that no service touches another's tables. The trade-off is that changing that table affects both services.
+- The coordinator's transfer records stay private to it. The other services cannot read or change them, and the coordinator cannot see the balances.
+- The debit and credit services each keep a private record of the transfers they have handled.
+- The services are started together with Docker Compose.
 
 ## The first contract
 
-An accepted transfer completes within 30 seconds.
+Every transfer the coordinator receives is marked done or failed within 30 seconds of arriving. (Decided by David, 2026-12-24. It replaces "an accepted transfer completes within 30 seconds". See [ADR-021](adr/ADR-021-coordinator-record-defines-completion.md).)
 
-- **Accepted:** the coordinator has durably recorded the transfer attempt. No money has moved yet. The 30-second clock starts here.
-- **Completed:** the coordinator's record marks the whole transfer done. See [ADR-021](adr/ADR-021-coordinator-record-defines-completion.md).
-- **Observation window:** 60 seconds for now (decided by David, 2026-12-19). This is a testbed and the real log lag is unknown until it is measured; Counted from acceptance: the 30-second deadline, plus about 15 seconds of expected log lag (so late evidence by around 45 seconds), plus 15 seconds of margin for anything unexpected. Revisit once log lag is measured. The window must stay at least the 30-second deadline plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
+- **Received:** the request reaches the coordinator. The 30-second clock starts here. The coordinator saves this time with the transfer.
+- **Accepted:** the coordinator has durably recorded the transfer. No money has moved yet.
+- **Done:** the coordinator has heard back that both the debit and the credit succeeded, and has marked the transfer done.
+- **Failed:** the transfer has ended without moving money, or the sender has their money back. A clean failure in time, such as insufficient funds, keeps the promise.
+- **Observation window:** 60 seconds for now (decided by David, 2026-12-19). This is a testbed and the real log lag is unknown until it is measured. Counted from the moment the clock starts: the 30-second deadline, plus about 15 seconds of expected log lag (so late evidence by around 45 seconds), plus 15 seconds of margin for anything unexpected. Revisit once log lag is measured. The window must stay at least the 30-second deadline plus the maximum log lag ([ADR-014](adr/ADR-014-investigation-eligibility-termination-or-window-expiry.md)).
 
 ## Request flow
 
 1. The sender's HTTP request reaches the coordinator with an idempotency key. A retried request never creates a second transfer.
 2. The coordinator saves the transfer and an outbox row in one database transaction.
 3. A relay reads the outbox and publishes the event to Kafka.
-4. The debit service and the credit service consume their events and report back to the coordinator.
+4. The debit service consumes its event, debits the sender and replies to the coordinator.
+5. The credit service does the same for the receiver.
+6. Once both have succeeded, the coordinator marks the transfer done.
+
+Replies go through Kafka too. (Decided by David, 2026-12-24: one channel in both directions keeps it simple, and a reply is not lost if the coordinator is briefly down.) Kafka can only protect a reply it has received, so a service saves its reply in its own outbox, in the same transaction as the balance change. A reply can arrive twice, so the coordinator ignores repeats.
 
 ## Kafka
 
@@ -44,13 +61,14 @@ An accepted transfer completes within 30 seconds.
 
 ## Debit and credit services
 
-- The debit service records the transfer ID under a unique constraint and debits the account in the same transaction. A repeated event therefore cannot debit twice.
+- The debit service records the transfer ID under a unique constraint and debits the account in the same transaction. A repeated event therefore cannot debit twice. A refused debit is recorded too, so a repeat cannot succeed later.
 - It prevents overdraft with a row lock: `SELECT ... FOR UPDATE` on the account row, check the balance, then update. Chosen for now because it is the approach David knows (decided by David, 2026-12-19). A conditional update (`UPDATE accounts SET balance = balance - x WHERE id = ? AND balance >= x`; zero rows updated means insufficient funds) would work equally well.
-- The credit service works the same way.
+- The credit service works the same way. Because both services lock the row first, a debit and a credit on the same account cannot overwrite each other.
 
 ## Failures and recovery (saga)
 
-- **Definite credit failure:** the coordinator issues a compensating refund to the sender.
+- **Refused debit,** such as insufficient funds: the coordinator marks the transfer failed straight away. No money moved, so there is no retry and no refund.
+- **Definite credit failure:** the coordinator issues a compensating refund to the sender. The transfer is marked failed only once the sender has been refunded. (Decided by David, 2026-12-24: calling it finished earlier would be a lie.) If the refund takes it past 30 seconds, the promise is broken.
 - **Timeout or no reply:** the transfer stays pending and the coordinator asks again. This is safe because of the idempotency keys. A refund happens only on a definite failure, never on a timeout.
 - **Reconciliation job:** compares the ledgers and flags transfers stuck in pending. Rare cases go to a human.
 
@@ -68,6 +86,10 @@ What really happened to each transfer is recorded outside Knight's evidence path
 - It is cross-checked against the debit service's and the credit service's own records, so the truth is checked in three places. This guards against a coordinator bug that corrupts both its record and its logs.
 - Decided by David, 2026-12-19.
 
+## Logging
+
+The testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts ([ADR-006](adr/ADR-006-no-mandatory-knight-sdk.md)). Confirmed by David, 2026-12-24.
+
 ## Open items
 
-- **Logging:** the testbed's logging is written the way an ordinary team would write it, before and independently of Knight's contracts ([ADR-006](adr/ADR-006-no-mandatory-knight-sdk.md)). Whether that alone is enough to avoid tidy, Knight-friendly logs is still open.
+- How the logs physically reach Knight. The testbed can be built without this.
