@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { inTransaction } from "./db.ts";
-import type { DebitReplied, DebitRequested } from "./events.ts";
+import { askForDebit } from "./outbox.ts";
 
 export type TransferRequest = {
   senderAccountId: string;
@@ -11,7 +11,7 @@ export type TransferRequest = {
 
 export type Transfer = TransferRequest & {
   id: string;
-  status: string;
+  status: "accepted" | "debited" | "cancelling" | "done" | "failed";
   failureReason: string | null;
   receivedAt: string;
   finishedAt: string | null;
@@ -21,7 +21,7 @@ export type AcceptResult =
   | { outcome: "accepted" | "replayed"; transfer: Transfer }
   | { outcome: "key_reused" };
 
-const COLUMNS = `id, sender_account_id, receiver_account_id, amount, status,
+export const COLUMNS = `id, sender_account_id, receiver_account_id, amount, status,
   failure_reason, received_at, finished_at`;
 
 /**
@@ -64,32 +64,22 @@ export function acceptTransfer(
     }
 
     const transfer = toTransfer(inserted.rows[0]);
-    const event: DebitRequested = {
-      transferId: transfer.id,
-      senderAccountId: transfer.senderAccountId,
-      amount: transfer.amount,
-    };
-    await client.query(`INSERT INTO outbox (payload) VALUES ($1)`, [event]);
+    await askForDebit(client, transfer);
     return { outcome: "accepted", transfer };
   });
 }
 
-/**
- * Moves a transfer on after the debit service replies. A refused debit moved no
- * money, so the transfer fails straight away. Kafka can deliver a reply twice:
- * only the first one changes anything, and later ones return undefined.
- */
-export async function applyDebitReply(pool: pg.Pool, reply: DebitReplied): Promise<Transfer | undefined> {
-  // Next step, with the credit path: a debited transfer also asks for the credit.
-  const debited = reply.outcome === "debited";
-  const { rows } = await pool.query(
-    `UPDATE transfers SET status = $2, failure_reason = $3, finished_at = $4
-     WHERE id = $1 AND status = 'accepted'
-     RETURNING ${COLUMNS}`,
-    debited
-      ? [reply.transferId, "debited", null, null]
-      : [reply.transferId, "failed", reply.outcome, new Date()],
-  );
+/** The promise: every transfer is done or failed this long after it arrived. */
+export const PROMISE_MS = 30_000;
+
+/** The moment the transfer's 30 seconds run out. */
+export function deadlineOf(transfer: Transfer): Date {
+  return new Date(Date.parse(transfer.receivedAt) + PROMISE_MS);
+}
+
+/** Reads a transfer and locks it, so nothing else can change it until we finish. */
+export async function lockTransfer(client: pg.PoolClient, id: string): Promise<Transfer | undefined> {
+  const { rows } = await client.query(`SELECT ${COLUMNS} FROM transfers WHERE id = $1 FOR UPDATE`, [id]);
   return rows[0] && toTransfer(rows[0]);
 }
 
@@ -98,7 +88,7 @@ export async function findTransfer(pool: pg.Pool, id: string): Promise<Transfer 
   return rows[0] && toTransfer(rows[0]);
 }
 
-function toTransfer(row: any): Transfer {
+export function toTransfer(row: any): Transfer {
   return {
     id: row.id,
     senderAccountId: row.sender_account_id,

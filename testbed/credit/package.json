@@ -7,9 +7,11 @@
   },
   "scripts": {
     "start": "node src/index.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "node --env-file=../.env --test"
   },
   "dependencies": {
+    "@confluentinc/kafka-javascript": "^1.11.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0"
   },

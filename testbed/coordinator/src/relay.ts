@@ -11,17 +11,21 @@ const BATCH_SIZE = 100;
 const POLL_MS = 500;
 
 /**
- * Publishes waiting outbox rows, oldest first. A row is marked published only
+ * Publishes one topic's waiting outbox rows, oldest first. A row is marked published only
  * after Kafka has it, so a crash in between sends the event twice, never zero
  * times. It stops at the first failure, which keeps the order.
- * Run one relay at a time: two would publish the same rows.
+ * Run one relay per topic: two would publish the same rows.
  */
-export async function publishWaiting<Event>(pool: pg.Pool, producer: Producer<Event>): Promise<number> {
+export async function publishWaiting<Event>(
+  pool: pg.Pool,
+  topic: string,
+  producer: Producer<Event>,
+): Promise<number> {
   const { rows } = await pool.query(
     `SELECT id, payload FROM outbox
-     WHERE published_at IS NULL
-     ORDER BY id LIMIT $1`,
-    [BATCH_SIZE],
+     WHERE topic = $1 AND published_at IS NULL
+     ORDER BY id LIMIT $2`,
+    [topic, BATCH_SIZE],
   );
   for (const row of rows) {
     await producer.publish(row.payload);
@@ -31,11 +35,15 @@ export async function publishWaiting<Event>(pool: pg.Pool, producer: Producer<Ev
 }
 
 /** Keeps publishing until the returned function is called. */
-export function startRelay<Event>(pool: pg.Pool, producer: Producer<Event>): () => Promise<void> {
+export function startRelay<Event>(
+  pool: pg.Pool,
+  topic: string,
+  producer: Producer<Event>,
+): () => Promise<void> {
   const stop = new AbortController();
   const finished = (async () => {
     while (!stop.signal.aborted) {
-      const published = await publishWaiting(pool, producer).catch((error: Error) => {
+      const published = await publishWaiting(pool, topic, producer).catch((error: Error) => {
         log.error(error, "could not publish from the outbox, will try again");
         return 0;
       });

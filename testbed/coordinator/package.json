@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node src/index.ts",
     "typecheck": "tsc",
-    "test": "node --env-file=../.env --test"
+    "test": "node --env-file=../.env --test --test-concurrency=1"
   },
   "dependencies": {
     "@confluentinc/kafka-javascript": "^1.11.1",
