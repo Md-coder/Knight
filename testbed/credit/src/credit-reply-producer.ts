@@ -1,17 +1,21 @@
 import type { CreditReplied } from "./events.ts";
-import { NotWrittenYet } from "./not-written-yet.ts";
 import type { Producer } from "./relay.ts";
+import {KafkaJS} from "@confluentinc/kafka-javascript";
 
-/**
- * TODO(David), part 7 of 8: send replies to the coordinator through Kafka.
- *
- * What is given:
- *   - brokers: the addresses to connect to
- *   - topic:   credit-replied (already created, 12 partitions)
- *   - relay.ts calls publish() for each outbox row, oldest first
- *
- * What the design asks for: "Kafka" in docs/testbed-design.md.
- */
+
 export async function createCreditReplyProducer(brokers: string[]): Promise<Producer<CreditReplied>> {
-  throw new NotWrittenYet("the credit reply producer");
+  const kafka = new KafkaJS.Kafka({ kafkaJS: { brokers } });
+  const producer = kafka.producer({kafkaJS: { acks:-1, idempotent: true}});
+  await producer.connect();
+  return {
+    publish: async (event: CreditReplied) => {
+      await producer.send({
+        topic: "credit-replied",
+        messages: [{ key: event.receiverAccountId, value: JSON.stringify(event) }],
+      });
+    },
+    close: async () => {
+      await producer.disconnect();
+    },
+  };
 }

@@ -1,17 +1,21 @@
 import type { CreditRequested } from "./events.ts";
-import { NotWrittenYet } from "./not-written-yet.ts";
 import type { Producer } from "./relay.ts";
+import {KafkaJS} from "@confluentinc/kafka-javascript";
 
-/**
- * TODO(David), part 5 of 8: send credit requests to Kafka.
- *
- * What is given:
- *   - brokers: the addresses to connect to
- *   - topic:   credit-requested (already created, 12 partitions)
- *   - relay.ts calls publish() for each outbox row, oldest first
- *
- * What the design asks for: "Kafka" in docs/testbed-design.md.
- */
+
 export async function createCreditRequestProducer(brokers: string[]): Promise<Producer<CreditRequested>> {
-  throw new NotWrittenYet("the credit request producer");
+    const kafka = new KafkaJS.Kafka({ kafkaJS: { brokers } });
+    const producer = kafka.producer({kafkaJS: { acks:-1, idempotent: true}});
+   await producer.connect();
+    return {
+      publish: async (event: CreditRequested) => {
+        await producer.send({
+          topic: "credit-requested",
+          messages: [{ key: event.receiverAccountId, value: JSON.stringify(event) }],
+        });
+      },
+      close: async () => {
+        await producer.disconnect();
+      },
+    };
 }

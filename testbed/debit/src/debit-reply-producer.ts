@@ -1,17 +1,21 @@
 import type { DebitReplied } from "./events.ts";
-import { NotWrittenYet } from "./not-written-yet.ts";
 import type { Producer } from "./relay.ts";
+import {KafkaJS} from "@confluentinc/kafka-javascript";
 
-/**
- * TODO(David), part 3 of 4: send replies to the coordinator through Kafka.
- *
- * What is given:
- *   - brokers: the addresses to connect to
- *   - topic:   debit-replied (already created, 12 partitions)
- *   - relay.ts calls publish() for each outbox row, oldest first
- *
- * What the design asks for: "Kafka" in docs/testbed-design.md.
- */
+
 export async function createDebitReplyProducer(brokers: string[]): Promise<Producer<DebitReplied>> {
-  throw new NotWrittenYet("the debit reply producer");
+ const kafka = new KafkaJS.Kafka({ kafkaJS: { brokers } });
+ const producer = kafka.producer({kafkaJS: { acks:-1, idempotent: true}});
+ await producer.connect();
+ return {
+  publish: async (event:DebitReplied)=>{
+    await producer.send({
+      topic: 'debit-replied',
+      messages:[{key:event.senderAccountId,value:JSON.stringify(event)}]
+    })
+  },
+  close:async()=>{
+    await producer.disconnect();
+  }
+ }
 }

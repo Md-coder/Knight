@@ -62,7 +62,7 @@ services:
       - /bin/sh
       - -ec
       - |
-        for topic in debit-requested debit-replied credit-requested credit-replied; do
+        for topic in debit-requested debit-replied debit-requested-dlq debit-replied-dlq credit-requested credit-replied credit-requested-dlq credit-replied-dlq; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 \
             --create --if-not-exists --topic $$topic --partitions 12 --replication-factor 1
         done

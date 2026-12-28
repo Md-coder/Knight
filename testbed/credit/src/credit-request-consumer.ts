@@ -1,21 +1,64 @@
 import type { CreditRequested } from "./events.ts";
-import { NotWrittenYet } from "./not-written-yet.ts";
+import {KafkaJS} from "@confluentinc/kafka-javascript";
+import { log } from "./log.ts";
+import { setTimeout as sleep } from "node:timers/promises";
 
-/**
- * TODO(David), part 6 of 8: receive credit requests from Kafka.
- *
- * What is given:
- *   - brokers: the addresses to connect to
- *   - topic:   credit-requested (already created, 12 partitions)
- *   - handle:  pays the receiver and saves the reply. It is safe to call twice
- *              for the same transfer, and it throws if the database fails.
- *
- * What the design asks for: "Kafka" and "Poison messages" in
- * docs/testbed-design.md.
- */
+
 export async function startCreditRequestConsumer(
   brokers: string[],
   handle: (event: CreditRequested) => Promise<void>,
 ): Promise<{ close(): Promise<void> }> {
-  throw new NotWrittenYet("the credit request consumer");
+  const kafka = new KafkaJS.Kafka({ kafkaJS: { brokers } });
+  const consumer = kafka.consumer({
+    kafkaJS: { groupId: "credit-service", fromBeginning: true },
+  });
+  const producer = kafka.producer({kafkaJS: { acks:-1, idempotent: true}});
+  await producer.connect();
+  await consumer.connect();
+  await consumer.subscribe({ topics: ["credit-requested"] });
+  await consumer.run({
+    eachMessage: async ({ message }) => {
+      let counter = 0;
+      let error: unknown;
+      try {
+        if (!message.value) throw new Error("missing message value");
+        const event = JSON.parse(message.value.toString()) as CreditRequested;
+        const {transferId, receiverAccountId, amount} = event;
+        if(typeof transferId !== "string" || typeof receiverAccountId !== "string" || !Number.isInteger(amount) || amount <= 0) {
+          throw new Error("invalid message value");
+        }
+        while (counter < 3) {
+          try {
+            await handle(event);
+            return;
+          } catch (err) {
+            error = err;
+            counter++;
+            log.error({ transferId, counter, err }, "credit failed");
+            if (counter < 3) await sleep(1000 * counter);
+          }
+        }
+
+        if (counter >= 3) {
+          log.error({ transferId: event.transferId, counter, err: error }, "Message failed after 3 attempts, sending to DLQ");
+          await producer.send({
+            topic: "credit-requested-dlq",
+            messages: [{ key: message.key, value: message.value,headers: { error: String(error), attempts: String(counter) } }],
+          });
+        }
+      } catch (error) {
+        log.error({  counter, err: error }, "Error processing message:");
+        await producer.send({
+          topic: "credit-requested-dlq",
+          messages: [{ key: message.key, value: message.value,headers: { error: String(error) , attempts: String(counter) } }],
+        });
+      }
+    }
+  });
+  return {
+    close: async () => {
+      await consumer.disconnect();
+      await producer.disconnect();
+    }
+  };
 }

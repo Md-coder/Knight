@@ -1,17 +1,21 @@
 import type { DebitRequested } from "./events.ts";
-import { NotWrittenYet } from "./not-written-yet.ts";
+import {KafkaJS} from "@confluentinc/kafka-javascript";
 import type { Producer } from "./relay.ts";
 
-/**
- * TODO(David), part 1 of 4: send debit requests to Kafka.
- *
- * What is given:
- *   - brokers: the addresses to connect to
- *   - topic:   debit-requested (already created, 12 partitions)
- *   - relay.ts calls publish() for each outbox row, oldest first
- *
- * What the design asks for: "Kafka" in docs/testbed-design.md.
- */
+
 export async function createDebitRequestProducer(brokers: string[]): Promise<Producer<DebitRequested>> {
-  throw new NotWrittenYet("the debit request producer");
+  const kafka = new KafkaJS.Kafka({ kafkaJS: { brokers } });
+  const producer = kafka.producer({kafkaJS: { acks:-1, idempotent: true}});
+ await producer.connect();
+  return {
+    publish: async (event: DebitRequested) => {
+      await producer.send({
+        topic: "debit-requested",
+        messages: [{ key: event.senderAccountId, value: JSON.stringify(event) }],
+      });
+    },
+    close: async () => {
+      await producer.disconnect();
+    },
+  };
 }
