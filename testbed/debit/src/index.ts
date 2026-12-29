@@ -5,16 +5,15 @@ import { startDebitRequestConsumer } from "./debit-request-consumer.ts";
 import { applyDebit, applyRefund } from "./debits.ts";
 import type { DebitRequested } from "./events.ts";
 import { log } from "./log.ts";
-import { startIfWritten } from "./not-written-yet.ts";
 import { startRelay } from "./relay.ts";
 
 const pool = createPool();
 await createTables(pool);
 
 const brokers = (process.env.KAFKA_BROKERS ?? "localhost:9092").split(",");
-const producer = await startIfWritten(() => createDebitReplyProducer(brokers));
-const stopRelay = producer && startRelay(pool, producer);
-const consumer = await startIfWritten(() => startDebitRequestConsumer(brokers, handleDebitRequest));
+const producer = await createDebitReplyProducer(brokers);
+const stopRelay = startRelay(pool, producer);
+const consumer = await startDebitRequestConsumer(brokers, handleDebitRequest);
 
 const server = createServer((request, response) => {
   const found = request.url === "/health";
@@ -36,9 +35,9 @@ async function handleDebitRequest(event: DebitRequested): Promise<void> {
 
 async function shutDown() {
   server.close();
-  await consumer?.close();
-  await stopRelay?.();
-  await producer?.close();
+  await consumer.close();
+  await stopRelay();
+  await producer.close();
   await pool.end();
 }
 process.once("SIGTERM", shutDown);

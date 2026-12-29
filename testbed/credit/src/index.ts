@@ -5,16 +5,15 @@ import { applyCredit } from "./credits.ts";
 import { createPool, createTables } from "./db.ts";
 import type { CreditRequested } from "./events.ts";
 import { log } from "./log.ts";
-import { startIfWritten } from "./not-written-yet.ts";
 import { startRelay } from "./relay.ts";
 
 const pool = createPool();
 await createTables(pool);
 
 const brokers = (process.env.KAFKA_BROKERS ?? "localhost:9092").split(",");
-const producer = await startIfWritten(() => createCreditReplyProducer(brokers));
-const stopRelay = producer && startRelay(pool, producer);
-const consumer = await startIfWritten(() => startCreditRequestConsumer(brokers, handleCreditRequest));
+const producer = await createCreditReplyProducer(brokers);
+const stopRelay = startRelay(pool, producer);
+const consumer = await startCreditRequestConsumer(brokers, handleCreditRequest);
 
 const server = createServer((request, response) => {
   const found = request.url === "/health";
@@ -34,9 +33,9 @@ async function handleCreditRequest(event: CreditRequested): Promise<void> {
 
 async function shutDown() {
   server.close();
-  await consumer?.close();
-  await stopRelay?.();
-  await producer?.close();
+  await consumer.close();
+  await stopRelay();
+  await producer.close();
   await pool.end();
 }
 process.once("SIGTERM", shutDown);

@@ -56,7 +56,7 @@ In every service, messages to send are first saved in an outbox table, and `rela
 
 ## The Kafka code
 
-The eight places where messages go in and out of Kafka are not written yet. Each file says what it is given.
+These eight files are where messages go in and out of Kafka.
 
 | Part | File | Direction |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ The eight places where messages go in and out of Kafka are not written yet. Each
 | 7 | `credit/src/credit-reply-producer.ts` | sends the replies |
 | 8 | `coordinator/src/credit-reply-consumer.ts` | receives them |
 
-Parts 5 to 8 repeat the pattern of parts 1 to 4. The services start without them. Until parts 1 to 4 are written, every transfer becomes `cancelling` after 30 seconds, because no debit reply can arrive.
+Parts 5 to 8 repeat the pattern of parts 1 to 4. A consumer tries a failing message 3 times, then moves it to a dead letter topic, such as `debit-requested-dlq`. A message it cannot read goes there straight away.
 
 To see what is in a topic:
 

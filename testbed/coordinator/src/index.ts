@@ -5,7 +5,6 @@ import { createPool, createTables } from "./db.ts";
 import { startDebitReplyConsumer } from "./debit-reply-consumer.ts";
 import { createDebitRequestProducer } from "./debit-request-producer.ts";
 import { log } from "./log.ts";
-import { startIfWritten } from "./not-written-yet.ts";
 import { startRelay } from "./relay.ts";
 import { applyCreditReply, applyDebitReply } from "./replies.ts";
 import { createServer } from "./server.ts";
@@ -16,22 +15,18 @@ await createTables(pool);
 const brokers = (process.env.KAFKA_BROKERS ?? "localhost:9092").split(",");
 
 // Messages out: from the outbox to Kafka.
-const debitProducer = await startIfWritten(() => createDebitRequestProducer(brokers));
-const creditProducer = await startIfWritten(() => createCreditRequestProducer(brokers));
-const stopDebitRelay = debitProducer && startRelay(pool, "debit-requested", debitProducer);
-const stopCreditRelay = creditProducer && startRelay(pool, "credit-requested", creditProducer);
+const debitProducer = await createDebitRequestProducer(brokers);
+const creditProducer = await createCreditRequestProducer(brokers);
+const stopDebitRelay = startRelay(pool, "debit-requested", debitProducer);
+const stopCreditRelay = startRelay(pool, "credit-requested", creditProducer);
 
 // Replies in: from Kafka to the transfer records.
-const debitConsumer = await startIfWritten(() =>
-  startDebitReplyConsumer(brokers, async (reply) => {
-    logReply("debit", reply, await applyDebitReply(pool, reply));
-  }),
-);
-const creditConsumer = await startIfWritten(() =>
-  startCreditReplyConsumer(brokers, async (reply) => {
-    logReply("credit", reply, await applyCreditReply(pool, reply));
-  }),
-);
+const debitConsumer = await startDebitReplyConsumer(brokers, async (reply) => {
+  logReply("debit", reply, await applyDebitReply(pool, reply));
+});
+const creditConsumer = await startCreditReplyConsumer(brokers, async (reply) => {
+  logReply("credit", reply, await applyCreditReply(pool, reply));
+});
 
 const stopChecks = startChecks(pool);
 
@@ -53,12 +48,12 @@ function logReply(
 async function shutDown() {
   await app.close();
   await stopChecks();
-  await debitConsumer?.close();
-  await creditConsumer?.close();
-  await stopDebitRelay?.();
-  await stopCreditRelay?.();
-  await debitProducer?.close();
-  await creditProducer?.close();
+  await debitConsumer.close();
+  await creditConsumer.close();
+  await stopDebitRelay();
+  await stopCreditRelay();
+  await debitProducer.close();
+  await creditProducer.close();
   await pool.end();
 }
 process.once("SIGTERM", shutDown);
